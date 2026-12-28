@@ -66,6 +66,24 @@ Inside OpenCode:
 /pojia clear                 # reset counters + compact
 ```
 
+## Usage table
+
+| Action | CLI | OpenCode command | App UI |
+| --- | --- | --- | --- |
+| Install / reinstall | `python3 -m deepseek_pojia install` | — | — |
+| Show status | `python3 -m deepseek_pojia status` | `/pojia` | Settings → **Pojia** |
+| List presets | `python3 -m deepseek_pojia presets` | `/pojia presets` | Composer pill menu |
+| Change preset | `python3 -m deepseek_pojia set-preset <name>` | `/pojia preset <name>` | Composer pill menu / Settings → **Pojia** |
+| Turn injection on | `set-preset` / edit `state.json` | `/pojia on` | **Pojia: Turn injection on** or switch in Settings |
+| Turn injection off | edit `state.json` (`enabled: false`) | `/pojia off` | **Pojia: Turn injection off** or switch in Settings |
+| Toggle injection | — | `/pojia on` / `/pojia off` | Composer pill → **Turn pojia on/off**, palette **Pojia: Toggle injection**, or TUI `/pojia-toggle` |
+| Bypass for one session | — | select agent `pojia-off` | Agent picker → `pojia-off` |
+| Effort ramp | `--ramp` at install | `/pojia ramp on\|off` | — |
+| Re-anchor next call | — | `/pojia anchor` | — |
+| Clear counters + compact | — | `/pojia clear` | — |
+| Diagnostics | `python3 -m deepseek_pojia doctor --server` | — | — |
+| Uninstall | `python3 -m deepseek_pojia uninstall [--purge]` | — | — |
+
 ## Agent modes
 
 `install` adds three primary agents to the OpenCode agent picker:
