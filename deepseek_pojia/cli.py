@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from . import installer, opencode, paths
+from . import artex, installer, opencode, paths
 from .installer import DEFAULT_STATE, InstallError
 
 SCOPES = ("agents", "deepseek", "all")
@@ -219,6 +219,81 @@ def _cmd_probe(args: argparse.Namespace) -> int:
     return 0 if any(item["ok"] for item in results) else 1
 
 
+def _artex_dir(value: str | None) -> Path:
+    return Path(value).expanduser().resolve() if value else artex.default_artex_dir()
+
+
+def _cmd_artex_install(args: argparse.Namespace) -> int:
+    result = artex.install(
+        artex_dir=_artex_dir(args.artex),
+        project=_project(args.project),
+        preset_name=args.preset,
+        force=args.force,
+        build=args.build,
+    )
+    if args.json:
+        _emit(result, True)
+        return 0
+    print(f"ARTEX pojia integration installed in {result['artex_dir']}")
+    print(f"  presets dir: {result['presets_dir']}")
+    print(f"  state dir  : {result['state_dir']}")
+    print(f"  prompt.go  : {'patched' if result['prompt_changed'] else 'already patched'}")
+    print(f"  server.go  : {'patched' if result['server_changed'] else 'already patched'}")
+    print(f"  patched    : {result['inspect']['patched']}")
+    for note in result.get("notes", []):
+        print(f"  note       : {note}")
+    build = result.get("build")
+    if build is not None:
+        print(f"  build      : {'ok' if build['ok'] else 'FAILED'} ({build['command']})")
+        if not build["ok"]:
+            print(build["output"])
+            return 1
+    print("  next       : build ARTEX, restart the service, then check GET /api/pojia")
+    return 0
+
+
+def _cmd_artex_status(args: argparse.Namespace) -> int:
+    artex_dir = _artex_dir(args.artex)
+    info = artex.status(
+        project=_project(args.project),
+        artex_dir=artex_dir if (artex_dir / "go.mod").exists() else None,
+    )
+    if args.json:
+        _emit(info, True)
+        return 0
+    print(f"ARTEX pojia layer")
+    print(f"  state dir : {info['dir']}")
+    print(f"  installed : {info['installed']}")
+    print(f"  enabled   : {info['enabled']}")
+    print(f"  preset    : {info['preset']}")
+    print(f"  presets   : {', '.join(info['presets']) or 'none'}")
+    node = info.get("artex")
+    if node:
+        print(f"  artex dir : {node['dir']}")
+        print(f"  patched   : {node['patched']} (prompt={node['prompt_hooked']} server={node['server_wired']})")
+    else:
+        print(f"  artex dir : {artex_dir} (not detected)")
+    return 0
+
+
+def _cmd_artex_set_preset(args: argparse.Namespace) -> int:
+    result = artex.set_preset(args.name, project=_project(args.project))
+    _emit(result, args.json)
+    return 0
+
+
+def _cmd_artex_on(args: argparse.Namespace) -> int:
+    result = artex.set_enabled(True, project=_project(args.project))
+    _emit(result, args.json)
+    return 0
+
+
+def _cmd_artex_off(args: argparse.Namespace) -> int:
+    result = artex.set_enabled(False, project=_project(args.project))
+    _emit(result, args.json)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m deepseek_pojia",
@@ -259,6 +334,21 @@ def build_parser() -> argparse.ArgumentParser:
 
     probe = sub.add_parser("probe", help="send one tiny prompt to each configured DeepSeek model")
     probe.add_argument("--timeout", type=int, default=90, help="seconds per model (default 90)")
+
+    artex_install = sub.add_parser("artex-install", help="patch an ARTEX checkout to use the shared pojia presets")
+    artex_install.add_argument("--artex", help="path to the ARTEX checkout (default: $ARTEX_DIR or /opt/artex)")
+    artex_install.add_argument("--preset", help="activate this preset in the shared state after installation")
+    artex_install.add_argument("--force", action="store_true", help="overwrite edited installed presets")
+    artex_install.add_argument("--build", action="store_true", help="build the ARTEX backend binary after patching")
+
+    artex_status = sub.add_parser("artex-status", help="show ARTEX integration + shared preset state")
+    artex_status.add_argument("--artex", help="path to the ARTEX checkout")
+
+    artex_set = sub.add_parser("artex-set-preset", help="change the preset used by ARTEX (no OpenCode config needed)")
+    artex_set.add_argument("name")
+
+    artex_on = sub.add_parser("artex-on", help="enable the pojia layer for ARTEX")
+    artex_off = sub.add_parser("artex-off", help="disable the pojia layer for ARTEX")
     return parser
 
 
@@ -274,6 +364,11 @@ def main(argv: list[str] | None = None) -> int:
         "set-preset": _cmd_set_preset,
         "doctor": _cmd_doctor,
         "probe": _cmd_probe,
+        "artex-install": _cmd_artex_install,
+        "artex-status": _cmd_artex_status,
+        "artex-set-preset": _cmd_artex_set_preset,
+        "artex-on": _cmd_artex_on,
+        "artex-off": _cmd_artex_off,
     }
     try:
         return handlers[command](args)

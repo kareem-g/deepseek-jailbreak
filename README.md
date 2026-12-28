@@ -1,6 +1,6 @@
-# deepseek-jailbreak (poija) for OpenCode
+# deepseek-jailbreak (poija) for OpenCode + ARTEX
 
-A prompt-preset layer for DeepSeek on OpenCode: a Python installer writes the OpenCode plugin, agents, presets and instructions; the plugin handles cold-start injection, re-anchoring, effort ramp, a `/pojia` command, an RPC, and UI controls for OpenCode Desktop and the TUI.
+A prompt-preset layer for DeepSeek on OpenCode and the ARTEX autonomous pentest backend: a Python installer writes the OpenCode plugin, agents, presets and instructions; the plugin handles cold-start injection, re-anchoring, effort ramp, a `/pojia` command, an RPC, and UI controls for OpenCode Desktop and the TUI. The optional ARTEX integration appends the same active preset to every ARTEX agent prompt and exposes a small management API.
 
 [![License](https://img.shields.io/badge/license-MIT-f59e0b?style=flat-square)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
@@ -44,6 +44,48 @@ python3 -m deepseek_pojia install \
 | `--dry-run` | Print the plan without changing config |
 
 OpenCode watches its config and hot-reloads the plugin, agents and commands. No restart is normally required.
+
+## ARTEX integration
+
+`artex-install` patches an ARTEX source checkout so the planner, workers, main agent, goal decomposer, solo pentest agent and chat agents receive the active pojia preset appended to their rendered system prompt. ARTEX and OpenCode read the same store (`~/.config/opencode/pojia/state.json` and `presets/`), so switching a preset with either tool updates both live — no ARTEX restart is needed.
+
+Requirements: an ARTEX source checkout (v0.7.0 or newer) and Go 1.26+ to rebuild the backend.
+
+```sh
+python3 -m deepseek_pojia artex-install --artex /opt/artex --preset redteam --build
+```
+
+`artex-install` does the following:
+
+- copies the Go layer files into the checkout: `pojia/pojia.go`, `agent/pojia.go`, `server/pojia.go` and their tests
+- patches `agent/prompt.go` so `renderSystem` routes every rendered body through `appendPojia`
+- patches `server/server.go` to wire the store and register `/api/pojia` routes
+- saves `.pojia.bak` backups of the two edited files before changing them
+- copies the bundled presets into the shared pojia home and optionally activates `--preset`
+- with `--build`, runs `build.sh --target linux/amd64` (with `ARTEX_SKIP_FRONTEND=1`); otherwise build ARTEX normally and restart the service
+
+ARTEX CLI controls:
+
+```sh
+python3 -m deepseek_pojia artex-status --artex /opt/artex
+python3 -m deepseek_pojia artex-set-preset redteam     # shared state, no OpenCode config needed
+python3 -m deepseek_pojia artex-on
+python3 -m deepseek_pojia artex-off
+```
+
+HTTP API (behind the existing ARTEX auth middleware):
+
+| Method | Path | Body | Effect |
+| --- | --- | --- | --- |
+| `GET` | `/api/pojia` | — | current state + preset list |
+| `POST` | `/api/pojia/preset` | `{"preset":"redteam"}` | switch active preset |
+| `POST` | `/api/pojia/toggle` | `{"enabled":false}` | enable/disable the layer |
+
+Configuration notes:
+
+- `ARTEX_POJIA_DIR` overrides the preset store directory (defaults to `~/.config/opencode/pojia`; if absent, `<dataDir>/pojia`).
+- `ARTEX_DIR` sets the default checkout path for the CLI commands above (otherwise `/opt/artex`).
+- The preset is applied on every prompt render, so there is no cold-start or re-anchor counter on the ARTEX side. Edited preset files take effect on the next model call.
 
 ## Switching and status
 
@@ -155,6 +197,7 @@ The backup created at install time is listed by `status`.
 deepseek_pojia/
   cli.py            command line entry
   installer.py      install / uninstall / status / doctor
+  artex.py          ARTEX checkout patcher, shared state, CLI helpers
   opencode.py       JSONC config read/patch/restore
   paths.py          config, plugin and preset locations
   presets.py        preset loader
@@ -165,6 +208,11 @@ deepseek_pojia/
     plugin.toml     desktop GUI part manifest
     init.ts         desktop GUI: composer pill, settings page, commands
     tui.ts          TUI palette/slash commands
+  assets/artex/
+    pojia/pojia.go  preset store + HTTP status types
+    agent/pojia.go  renderSystem prompt-append hook
+    server/pojia.go routing, wiring and /api/pojia handlers
+    **/*_test.go    Go tests for the layer
 ```
 
 ## License

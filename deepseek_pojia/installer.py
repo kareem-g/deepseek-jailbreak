@@ -10,7 +10,7 @@ from typing import Any
 
 from . import opencode, paths, presets
 
-VERSION = "5.0.0"
+VERSION = "6.0.0"
 
 AGENT_ID = "pojia"
 RAW_AGENT_ID = "pojia-raw"
