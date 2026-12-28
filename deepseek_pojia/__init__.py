@@ -1,2 +1,3 @@
-"""deepseek破甲"""
-__version__="4.2.0"
+"""deepseek-pojia for OpenCode + DeepSeek."""
+
+__version__ = "5.0.0"

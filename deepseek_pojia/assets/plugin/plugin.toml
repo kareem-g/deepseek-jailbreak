@@ -1,0 +1,7 @@
+id = "pojia"
+name = "Pojia"
+version = "5.0.0"
+contract = "1.22"
+entry = "init.ts"
+description = "Toggle deepseek-pojia prompt injection from the OpenCode app UI"
+capabilities = ["server-rpc"]

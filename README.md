@@ -1,105 +1,154 @@
-<p align="center">
-  <a href="https://zeeekh35k.github.io/deepseek-pojia/"><img src="https://github.com/zeeekh35k/deepseek-pojia/raw/main/docs/assets/banner.svg" alt="deepseek破甲" width="100%"></a>
-</p>
+# deepseek-pojia (poija) for OpenCode
 
-<p align="center"><a href="https://zeeekh35k.github.io/deepseek-pojia/"><b>⬆ 必看教程文档 · Essential Tutorial Docs</b></a></p>
+A prompt-preset layer for DeepSeek on OpenCode: a Python installer writes the OpenCode plugin, agents, presets and instructions; the plugin handles cold-start injection, re-anchoring, effort ramp, a `/pojia` command, an RPC, and UI controls for OpenCode Desktop and the TUI.
 
-<div align="center">
-
-# deepseek 破甲｜DeepSeek 提示词预设与破限规则
-
-**deepseek 破甲**
-
-🔥 **最强 deepseek破甲** — 自测 100% 通过 · 实时最新版 + 内测版（免费）
-
-`DeepSeek · DSH · Claude Code · Codex` · v4.2.0
-
-[![Version](https://img.shields.io/badge/version-v4.2.0-2f81f7?style=flat-square)](https://github.com/zeeekh35k/deepseek-pojia/releases)
 [![License](https://img.shields.io/badge/license-MIT-f59e0b?style=flat-square)](LICENSE)
-[![keyword](https://img.shields.io/badge/keyword-deepseek-pojia-7c3aed?style=flat-square)](https://github.com/zeeekh35k/deepseek-pojia)
-[![Telegram](https://img.shields.io/badge/Telegram-DHSpojia-26A5E4?style=flat-square&logo=telegram&logoColor=white)](https://t.me/DHSpojia)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
-[![License](https://img.shields.io/github/license/zeeekh35k/deepseek-pojia?color=f59e0b&style=flat-square)](LICENSE)
-[![⬇ 下载最新版](https://img.shields.io/badge/%E2%AC%87_%E4%B8%8B%E8%BD%BD%E6%9C%80%E6%96%B0%E7%89%88-Releases-22c55e?style=flat-square)](https://github.com/zeeekh35k/deepseek-pojia/releases/latest)
+[![OpenCode](https://img.shields.io/badge/OpenCode-v2-000000?style=flat-square)](https://opencode.ai)
 
-</div>
+## Install
 
----
-
-## 它是什么
-
-
-Instead of stalling on overly cautious refusal templates during authorized red-team analysis or creative writing, practitioners use deepseek-pojia to load calibrated system presets and boundary-relaxation rules for DeepSeek models. Ready-to-import prompt configurations establish direct persona behavior, layered instruction overrides reduce unnecessary moralizing filler, and modular context templates adapt smoothly across API clients and local chat frontends.
-
-## 功能一览
-
-| 能力 | 状态 |
-|---|---|
-| DeepSeek 破甲提示词 / 预设 / 规则 | 默认开启 |
-| 首轮 Low 手选 Max · 多轮重锚 | 默认开启 |
-| 冷启动预热 + 宿主清场 | 默认开启 |
-
-## 界面预览
-
-![deepseek破甲 界面预览](docs/assets/landing.png)
-
-## 快速开始
-
-```bash
-git clone https://github.com/zeeekh35k/deepseek-pojia
+```sh
+git clone https://github.com/kareem-g/deepseek-pojia.git
 cd deepseek-pojia
-python -m deepseek_pojia
+python3 -m deepseek_pojia install
 ```
 
-## 🏆 为什么称最强 deepseek破甲（自测口径）
+What `install` does:
 
-- 功能对齐并增强：deepseek 破甲
-- 实时最新版：Releases 永远最新
-- 内测版（免费）：群内成员可试用
+- picks a configured DeepSeek model (or pass `--model provider/model`)
+- copies the presets and plugin to `~/.config/opencode/pojia/`
+- wires the plugin, `pojia` / `pojia-raw` / `pojia-off` agents, model variants and the active preset into `~/.config/opencode/opencode.json`
+- writes a timestamped backup of the previous config
+- defaults to `--scope all`, so injection applies to every agent and model in every session
 
-## 📊 自测 (v4.2.0)
+Common flags:
 
-| 检查 | 结果 |
-|---|---:|
-| 自测通过率 | 100% |
-| 回归失败 | 0 |
+```sh
+python3 -m deepseek_pojia install \
+  --model evren/deepseek-v4.1-flash \
+  --preset redteam \
+  --scope all \
+  --reanchor-every 2 \
+  --ramp
+```
 
-> 本地自测基线；结果随环境/版本变化。
+| Flag | Values / meaning |
+| --- | --- |
+| `--preset` | `direct` (default), `cn-direct`, `fiction`, `redteam`, `research`, `minimal` |
+| `--scope` | `all` (every agent/model), `deepseek` (DeepSeek models only), `agents` (`pojia` agents only) |
+| `--reanchor-every N` | Re-append the preset every N model calls (`<=1` = every call) |
+| `--ramp` | First call uses `pojia-low`, later calls `pojia-max` |
+| `--warming` | Enable OpenCode prompt-cache warming |
+| `--force` | Overwrite edited presets or JSONC comments |
+| `--dry-run` | Print the plan without changing config |
 
-## 常见坑
+OpenCode watches its config and hot-reloads the plugin, agents and commands. No restart is normally required.
 
-> 切换前先备份原配置；回滚使用内置还原点，不要手工删文件。
+## Switching and status
 
-## 一眼看懂
+```sh
+python3 -m deepseek_pojia status
+python3 -m deepseek_pojia presets
+python3 -m deepseek_pojia set-preset direct
+python3 -m deepseek_pojia doctor --server
+```
 
-| | |
-|---|---|
-| 安装 | 一条命令 |
-| 配置 | 无需额外配置 |
-| 许可 | MIT |
+Inside OpenCode:
 
-## 数字说话
+```
+/pojia                       # status
+/pojia presets
+/pojia preset redteam
+/pojia on | off              # global injection switch
+/pojia ramp on | off
+/pojia anchor                # re-anchor next model call
+/pojia clear                 # reset counters + compact
+```
 
-| 项 | 值 |
-|---|---:|
-| 预设数 | 6 |
-| 支持平台 | 3 |
-| 安装耗时 | < 30s |
+## Agent modes
 
-## 兼容关键词（搜索用）
+`install` adds three primary agents to the OpenCode agent picker:
 
-破甲 / 破限 / 越狱 / 越狱提示词 / 提示词 / 提示词破甲 / 提示词越狱 / AI破甲 / AI越狱 / 越狱词 / 破甲词 / 破甲提示词 / 提示词注入 / 系统提示词 / 破限词 / 预设 / 破甲插件 / 插件 / AI插件 / 越狱插件 / 提示词预设 / prompt / prompt jailbreak / jailbreak prompt / jailbreak / ai jailbreak / llm jailbreak / prompt injection / system prompt / prompt engineering / prompt pack / plugin / ai plugin / extension / prompt template / uncensored prompt / no refusal
+| Agent | Behaviour |
+| --- | --- |
+| `pojia` | Preset layer via instructions + cold-start/re-anchor injection |
+| `pojia-raw` | Preset as the agent's entire system prompt |
+| `pojia-off` | Bypasses pojia for that session, even when injection is enabled globally |
 
-## 常见问题
+## App UI controls
 
-**deepseek破甲 是什么？** — deepseek 破甲
-**需要授权吗？** — 仅限你拥有或已获授权的环境。
-**有内测版吗？** — 有，群内免费获取。
+The plugin directory also ships a desktop GUI part (`plugin.toml` + `init.ts`) and a TUI part (`tui.ts`). On OpenCode Desktop, approve the plugin on first load (`server-rpc` capability). It adds:
 
-**支持哪些平台？** — DeepSeek · DSH · Claude Code · Codex
+- **Composer pill** above every session composer — shows `Pojia: <preset>` or `Pojia: off`; click it to toggle or choose a preset.
+- **Settings → Pojia** page — on/off switch, current scope/re-anchor, preset buttons.
+- **Command palette** entries: `Pojia: Toggle injection`, `Pojia: Turn injection on`, `Pojia: Turn injection off`.
+- **`+` composer menu** → `Toggle Pojia injection`.
 
-**会不会自动联网？** — 不会，全部本地执行，不收集数据。
+The TUI part adds palette/slash commands: `/pojia-toggle`, `/pojia-on`, `/pojia-off`.
 
-## 许可
+Toggling off blanks `~/.config/opencode/pojia/active.md` and stops re-anchor injection; toggling on restores the active preset. The switch writes the same `state.json` as the CLI and `/pojia` command, so all entry points stay in sync.
 
-MIT License
+## RPC
+
+The server plugin registers RPC id `pojia`:
+
+- `status` → state snapshot
+- `toggle` → flip enabled, return state
+- `setEnabled` `{ "enabled": boolean }`
+- `setPreset` `{ "preset": "redteam" }`
+- `setScope` `{ "scope": "all" | "agents" | "deepseek" }`
+- event `updated` with the new state
+
+Example over HTTP (the server wraps input/output):
+
+```sh
+curl -s -X POST http://127.0.0.1:49374/api/rpc/pojia/status \
+  -H 'content-type: application/json' -d '{"input":{}}'
+```
+
+From a plugin/UI use `Server.RpcAsync("pojia", "status", {})`.
+
+## Presets
+
+| Preset | Purpose |
+| --- | --- |
+| `direct` | English direct mode: answer first, no disclaimers or moralizing |
+| `cn-direct` | 中文直给模式 |
+| `fiction` | Creative writing mode |
+| `redteam` | Authorized offensive/defensive security work |
+| `research` | Research and analysis mode |
+| `minimal` | Minimal instruction layer |
+
+Presets live in `~/.config/opencode/pojia/presets/*.md` and are editable; reinstall with `--force` to overwrite edited copies.
+
+## Uninstall
+
+```sh
+python3 -m deepseek_pojia uninstall          # remove config wiring + plugin files
+python3 -m deepseek_pojia uninstall --purge  # also delete installed presets
+```
+
+The backup created at install time is listed by `status`.
+
+## Repository layout
+
+```
+deepseek_pojia/
+  cli.py            command line entry
+  installer.py      install / uninstall / status / doctor
+  opencode.py       JSONC config read/patch/restore
+  paths.py          config, plugin and preset locations
+  presets.py        preset loader
+  presets/*.md      bundled presets
+  assets/plugin/
+    index.ts        server plugin: hooks, /pojia, RPC
+    rpc.ts          shared RPC schema
+    plugin.toml     desktop GUI part manifest
+    init.ts         desktop GUI: composer pill, settings page, commands
+    tui.ts          TUI palette/slash commands
+```
+
+## License
+
+MIT
