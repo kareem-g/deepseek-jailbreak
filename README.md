@@ -38,7 +38,7 @@ python3 -m deepseek_pojia install \
 | `--preset` | `direct` (default), `cn-direct`, `fiction`, `redteam`, `research`, `minimal` |
 | `--scope` | `all` (every agent/model), `deepseek` (DeepSeek models only), `agents` (`pojia` agents only) |
 | `--reanchor-every N` | Re-append the preset every N model calls (`<=1` = every call) |
-| `--ramp` | First call uses `pojia-low`, later calls `pojia-max` |
+| `--ramp` | First call uses `pojia-low` (falls back to `low`), later calls `pojia-max` (falls back to `high`/`max`) |
 | `--warming` | Enable OpenCode prompt-cache warming |
 | `--force` | Overwrite edited presets or JSONC comments |
 | `--dry-run` | Print the plan without changing config |

@@ -241,15 +241,26 @@ export default Plugin.define({
       const turn = counters.get(event.sessionID) ?? 0
       const want = turn === 0 ? state.ramp.first : state.ramp.then
       const known = await knownVariants()
-      if (!known.has(`${event.model.providerID}/${event.model.id}#${want}`)) {
+      const prefix = `${event.model.providerID}/${event.model.id}#`
+      // Pojia variants are named pojia-low / pojia-max; models can also use
+      // the standard low / high / max reasoning variants. Prefer the pojia
+      // variant, then fall back by effort level so ramp works on any catalog.
+      const fallback = (name: string): string[] => {
+        if (name.endsWith("low")) return ["low"]
+        if (name.endsWith("max")) return ["high", "max"]
+        if (name.endsWith("high")) return ["high", "max"]
+        return []
+      }
+      const chosen = [want, ...fallback(want)].find((id) => known.has(prefix + id))
+      if (!chosen) {
         if (!warned.has(want)) {
           warned.add(want)
-          log(`variant ${want} is not in the catalog; ramp skipped`)
+          log(`variant ${want} (and fallbacks) is not in the catalog; ramp skipped`)
         }
         return
       }
-      event.model.variant = want
-      log(`ramp session=${event.sessionID} turn=${turn} variant=${want}`)
+      event.model.variant = chosen
+      log(`ramp session=${event.sessionID} turn=${turn} variant=${chosen}${chosen === want ? "" : ` (fallback for ${want})`}`)
     })
 
     // /pojia command
