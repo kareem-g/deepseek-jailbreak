@@ -1,4 +1,4 @@
-# deepseek-pojia (poija) for OpenCode
+# deepseek-jailbreak (poija) for OpenCode
 
 A prompt-preset layer for DeepSeek on OpenCode: a Python installer writes the OpenCode plugin, agents, presets and instructions; the plugin handles cold-start injection, re-anchoring, effort ramp, a `/pojia` command, an RPC, and UI controls for OpenCode Desktop and the TUI.
 
@@ -9,8 +9,8 @@ A prompt-preset layer for DeepSeek on OpenCode: a Python installer writes the Op
 ## Install
 
 ```sh
-git clone https://github.com/kareem-g/deepseek-pojia.git
-cd deepseek-pojia
+git clone https://github.com/kareem-g/deepseek-jailbreak.git
+cd deepseek-jailbreak
 python3 -m deepseek_pojia install
 ```
 
